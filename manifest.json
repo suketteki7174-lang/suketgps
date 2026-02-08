@@ -1,0 +1,25 @@
+{
+  "name": "SUKET TEKI GPS",
+  "short_name": "SUKET TEKI",
+  "description": "Aplikasi GPS tracking untuk sepeda atau kegiatan outdoor, dengan speedometer, distance tracker, dan duration timer.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#ff7b00",
+  "icons": [
+    {
+      "src": "images.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "images.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

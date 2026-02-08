@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUKET TEKI GPS</title>
+
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<!-- PWA MANIFEST -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ff7b00">
+
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+
+/* BODY */
+body{
+    margin:0;
+    font-family:Segoe UI,Roboto,Arial,sans-serif;
+    background:#000;
+    color:#fff;
+}
+body.light{
+    background:#f2f2f2;
+    color:#000;
+}
+
+/* HEADER */
+header{
+    background:#0b0f3a;
+    text-align:center;
+    padding:10px 0;
+}
+header img{
+    max-width:90%;
+    max-height:90px;
+}
+#suketTeki{
+    font-size:24px;
+    font-weight:900;
+    letter-spacing:4px;
+    margin-top:6px;
+    animation:blink 1s infinite;
+}
+@keyframes blink{
+    0%{opacity:1}
+    50%{opacity:.3}
+    100%{opacity:1}
+}
+
+/* MAP */
+#map{
+    width:100%;
+    height:38vh;
+}
+
+/* DASHBOARD */
+#dashboard{
+    background:#111;
+    padding:10px;
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:10px;
+}
+body.light #dashboard{background:#ddd}
+
+.metric{
+    background:#1c1c1c;
+    padding:10px;
+    border-radius:14px;
+    text-align:center;
+}
+body.light .metric{background:#fff}
+
+.metric .label{
+    font-size:11px;
+    color:#aaa;
+}
+.metric .value{
+    font-size:24px;
+    font-weight:800;
+    color:#ff7b00;
+}
+
+.metric.speed{
+    grid-column:span 2;
+}
+.metric.speed .value{
+    font-size:46px;
+}
+
+/* BUTTON */
+.controls{
+    grid-column:span 2;
+    display:flex;
+    gap:10px;
+}
+button{
+    flex:1;
+    padding:14px;
+    font-size:16px;
+    font-weight:900;
+    border:none;
+    border-radius:14px;
+    cursor:pointer;
+}
+#btnStart{background:#555;color:#fff}
+#btnStart.active{background:#00c853;color:#000}
+#btnPause{background:#ff9800}
+#btnReset{background:#f44336;color:#fff}
+#btnMode{background:#607d8b;color:#fff}
+</style>
+</head>
+
+<body>
+
+<header>
+    <img src="images.png" alt="Logo SUKET TEKI">
+    <div id="suketTeki">SUKET TEKI</div>
+</header>
+
+<div id="map"></div>
+
+<div id="dashboard">
+    <div class="metric speed">
+        <div class="label">SPEED</div>
+        <div class="value" id="speed">0.00 km/h</div>
+    </div>
+
+    <div class="metric">
+        <div class="label">DISTANCE</div>
+        <div class="value" id="distance">0.00 km</div>
+    </div>
+
+    <div class="metric">
+        <div class="label">DURATION</div>
+        <div class="value" id="duration">00:00:00</div>
+    </div>
+
+    <div class="controls">
+        <button id="btnStart">▶ START</button>
+        <button id="btnPause">⏸ PAUSE</button>
+        <button id="btnReset">⟲ RESET</button>
+    </div>
+
+    <div class="controls">
+        <button id="btnMode">🌙 / ☀ MODE</button>
+    </div>
+</div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+/* ===========================
+   JSON TRACKING OBJECT
+=========================== */
+let trackingJSON = {
+    app: "SUKET TEKI GPS",
+    startTime: null,
+    endTime: null,
+    totalDistance_km: 0,
+    duration_sec: 0,
+    path: []
+};
+
+/* ===========================
+   MAP + TRACKING
+=========================== */
+const map=L.map('map').setView([-7.92,113.75],14);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    attribution:'© OpenStreetMap'
+}).addTo(map);
+
+let marker=null,routeLine=null,pathCoords=[];
+let watchId=null,startTime=null,timer=null;
+let gpsAlert=false;
+
+const MIN_MOVE=1;
+const MIN_SPEED=2;
+
+const speedEl=document.getElementById("speed");
+const distEl=document.getElementById("distance");
+const durEl=document.getElementById("duration");
+const btnStart=document.getElementById("btnStart");
+
+const formatTime=s=>{
+    const h=String(Math.floor(s/3600)).padStart(2,'0');
+    const m=String(Math.floor((s%3600)/60)).padStart(2,'0');
+    const sec=String(Math.floor(s%60)).padStart(2,'0');
+    return `${h}:${m}:${sec}`;
+};
+
+function startTracking(){
+    if(watchId) return;
+    btnStart.classList.add("active");
+
+    if(!startTime){
+        startTime=Date.now();
+        trackingJSON.startTime=new Date(startTime).toISOString();
+
+        timer=setInterval(()=>{
+            const elapsed=(Date.now()-startTime)/1000;
+            durEl.innerText=formatTime(elapsed);
+            trackingJSON.duration_sec=Math.floor(elapsed);
+            saveJSON();
+        },1000);
+    }
+
+    watchId=navigator.geolocation.watchPosition(p=>{
+        if(!gpsAlert){alert("🔔 GPS AKTIF");gpsAlert=true}
+        updatePos(p);
+    });
+}
+
+function pauseTracking(){
+    if(watchId){
+        navigator.geolocation.clearWatch(watchId);
+        watchId=null;
+        trackingJSON.endTime=new Date().toISOString();
+        saveJSON();
+    }
+    if(timer){clearInterval(timer);timer=null}
+    btnStart.classList.remove("active");
+}
+
+function resetTracking(){
+    pauseTracking();
+    gpsAlert=false;
+    startTime=null;
+    pathCoords=[];
+    trackingJSON={
+        app:"SUKET TEKI GPS",
+        startTime:null,
+        endTime:null,
+        totalDistance_km:0,
+        duration_sec:0,
+        path:[]
+    };
+    localStorage.removeItem("suket_teki_gps");
+
+    if(marker)map.removeLayer(marker);
+    if(routeLine)map.removeLayer(routeLine);
+    marker=null;routeLine=null;
+
+    speedEl.innerText="0.00 km/h";
+    distEl.innerText="0.00 km";
+    durEl.innerText="00:00:00";
+}
+
+function updatePos(p){
+    const lat=p.coords.latitude,lng=p.coords.longitude;
+
+    if(!marker){
+        marker=L.marker([lat,lng]).addTo(map);
+        pathCoords.push([lat,lng]);
+        trackingJSON.path.push({lat,lng,time:Date.now()});
+        map.setView([lat,lng],16);
+        saveJSON();
+        return;
+    }
+
+    const last=pathCoords.at(-1);
+    const d=map.distance(last,[lat,lng]);
+    if(d<MIN_MOVE)return;
+
+    pathCoords.push([lat,lng]);
+    trackingJSON.path.push({lat,lng,time:Date.now()});
+    marker.setLatLng([lat,lng]);
+
+    if(routeLine)map.removeLayer(routeLine);
+    routeLine=L.polyline(pathCoords,{color:"#00ffff",weight:5}).addTo(map);
+
+    let total=0;
+    for(let i=1;i<pathCoords.length;i++){
+        total+=map.distance(pathCoords[i-1],pathCoords[i]);
+    }
+
+    trackingJSON.totalDistance_km=(total/1000).toFixed(2);
+
+    const elapsed=(Date.now()-startTime)/1000;
+    let speed=elapsed>0?(total/elapsed)*3.6:0;
+    if(speed<MIN_SPEED)speed=0;
+
+    speedEl.innerText=speed.toFixed(2)+" km/h";
+    distEl.innerText=trackingJSON.totalDistance_km+" km";
+    saveJSON();
+}
+
+/* ===========================
+   JSON STORAGE
+=========================== */
+function saveJSON(){
+    localStorage.setItem(
+        "suket_teki_gps",
+        JSON.stringify(trackingJSON,null,2)
+    );
+}
+
+btnStart.onclick=startTracking;
+document.getElementById("btnPause").onclick=pauseTracking;
+document.getElementById("btnReset").onclick=resetTracking;
+document.getElementById("btnMode").onclick=()=>document.body.classList.toggle("light");
+
+/* ===========================
+   REGISTER SERVICE WORKER (PWA READY)
+=========================== */
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js')
+    .then(() => console.log('Service Worker registered'))
+    .catch(err => console.log('SW registration failed:', err));
+}
+</script>
+
+</body>
+</html>

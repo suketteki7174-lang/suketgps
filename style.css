@@ -1,0 +1,151 @@
+*{
+    box-sizing:border-box;
+    -webkit-tap-highlight-color:transparent;
+}
+
+/* ===== BODY ===== */
+body{
+    margin:0;
+    font-family:"Segoe UI",Roboto,Arial,sans-serif;
+    color:white;
+    background:#000;
+    overflow-x:hidden;
+}
+
+/* ===== HEADER LOGO ===== */
+#app-header{
+    width:100%;
+    background:#0b0f3a;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:8px 0;
+}
+#app-header img{
+    max-width:88%;
+    max-height:95px;
+    height:auto;
+    object-fit:contain;
+}
+
+/* ===== SUKET TEKI ===== */
+#suketTeki{
+    text-align:center;
+    font-size:24px;
+    font-weight:900;
+    letter-spacing:4px;
+    animation:blink 1s infinite;
+    margin:6px 0;
+}
+
+@keyframes blink{
+    0%{opacity:1;}
+    50%{opacity:.3;}
+    100%{opacity:1;}
+}
+
+.overspeed{
+    animation:alarmBlink .4s infinite;
+    text-shadow:0 0 12px red,0 0 24px red;
+}
+
+@keyframes alarmBlink{
+    0%{opacity:1;}
+    50%{opacity:.2;}
+    100%{opacity:1;}
+}
+
+/* ===== MAP ===== */
+#map{
+    width:100%;
+    height:19vh;   /* ½ dari 38vh */
+    min-height:150px; /* biar tidak kekecilan di HP kecil */
+}
+
+/* ===== DASHBOARD ===== */
+#dashboard{
+    background:#111;
+    border-top:4px solid #ff7b00;
+    padding:10px;
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:10px;
+}
+
+/* ===== METRIC CARD ===== */
+.metric{
+    background:#1c1c1c;
+    border-radius:14px;
+    padding:10px;
+    text-align:center;
+}
+
+.metric .label{
+    font-size:11px;
+    color:#aaa;
+    letter-spacing:1px;
+}
+
+.metric .value{
+    font-size:24px;
+    font-weight:800;
+    color:#ff7b00;
+}
+
+/* ===== SPEED BESAR ===== */
+.metric.speed{
+    grid-column:span 2;
+}
+.metric.speed .value{
+    font-size:48px;
+    line-height:1.1;
+}
+
+/* ===== CONTROL BUTTONS ===== */
+.controls{
+    grid-column:span 2;
+    display:flex;
+    gap:10px;
+}
+
+/* ===== START BUTTON ===== */
+.btn-start{
+    flex:1;
+    padding:14px;
+    font-size:18px;
+    font-weight:900;
+    border:none;
+    border-radius:14px;
+    background:#00c853;
+    color:#000;
+}
+
+/* ===== PAUSE BUTTON ===== */
+.btn-pause{
+    flex:1;
+    padding:14px;
+    font-size:18px;
+    font-weight:900;
+    border:none;
+    border-radius:14px;
+    background:#ff5252;
+    color:#000;
+}
+
+/* ===== DISABLED ===== */
+button:disabled{
+    opacity:.5;
+}
+
+/* ===== LANDSCAPE MODE ===== */
+@media (orientation:landscape){
+    #map{
+        height:32vh;
+    }
+    .metric.speed .value{
+        font-size:42px;
+    }
+    #app-header img{
+        max-height:80px;
+    }
+}
